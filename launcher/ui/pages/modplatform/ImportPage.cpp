@@ -76,6 +76,15 @@ ImportPage::ImportPage(NewInstanceDialog* dialog, QWidget* parent) : QWidget(par
     ui->setupUi(this);
     ui->modpackEdit->setValidator(new UrlValidator(ui->modpackEdit));
     connect(ui->modpackEdit, &QLineEdit::textChanged, this, &ImportPage::updateState);
+
+    // Flawless: one short line instead of the list of supported formats
+    ui->label->setVisible(false);
+    ui->label_2->setVisible(false);
+    ui->label_3->setVisible(false);
+    ui->label_4->setVisible(false);
+    ui->label_5->setVisible(false);
+    ui->modpackLabel->setText(tr("Import a modpack or instance (.zip, .mrpack) or paste a download link"));
+    ui->modpackEdit->setPlaceholderText(tr("Choose a file or paste a link"));
 }
 
 ImportPage::~ImportPage()
