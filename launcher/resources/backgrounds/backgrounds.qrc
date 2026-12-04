@@ -1,6 +1,11 @@
 <!DOCTYPE RCC>
 <RCC version="1.0">
     <qresource prefix="/backgrounds">
+        <!-- Flawless Launcher space background (original, generated for this fork) -->
+        <file alias="flawless-space">flawless-space.png</file>
+        <file alias="flawless-space-xmas">flawless-space.png</file>
+        <file alias="flawless-space-bday">flawless-space.png</file>
+        <file alias="flawless-space-spooky">flawless-space.png</file>
         <file alias="kitteh">kitteh.png</file>
         <file alias="kitteh-xmas">kitteh-xmas.png</file>
         <file alias="kitteh-bday">kitteh-bday.png</file>

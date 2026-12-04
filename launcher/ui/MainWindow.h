@@ -204,6 +204,11 @@ class MainWindow : public QMainWindow {
 
     void repopulateAccountsMenu();
 
+    // Quick account switcher: one-click avatar buttons in the main toolbar
+    void rebuildQuickAccountBar();
+
+    void addOfflineAccountQuick();
+
     void updateNewsLabel();
 
     void konamiTriggered();
@@ -252,6 +257,8 @@ class MainWindow : public QMainWindow {
     QAction* m_catSeparator = nullptr;
     EditableLabel* m_nameLabel = nullptr;
     QToolButton* helpMenuButton = nullptr;
+    QWidget* m_quickAccountBar = nullptr;
+    QAction* m_actionQuickOffline = nullptr;
     KonamiCode* secretEventFilter = nullptr;
 
     unique_qobject_ptr<NewsChecker> m_newsChecker;

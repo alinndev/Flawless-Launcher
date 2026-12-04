@@ -74,6 +74,7 @@
 #include <QToolButton>
 #include <QWidget>
 #include <QWidgetAction>
+#include <algorithm>
 #include <memory>
 
 #include <BaseInstance.h>
@@ -95,6 +96,7 @@
 #include "InstanceWindow.h"
 
 #include "ui/dialogs/AboutDialog.h"
+#include "ui/dialogs/ChooseOfflineNameDialog.h"
 #include "ui/dialogs/CopyInstanceDialog.h"
 #include "ui/dialogs/CreateShortcutDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
@@ -383,6 +385,20 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     QWidget* spacer = new QWidget();
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     ui->mainToolBar->insertWidget(ui->actionAccountsButton, spacer);
+
+    // Quick account switcher (one click per account, no menu needed)
+    m_quickAccountBar = new QWidget(this);
+    m_quickAccountBar->setObjectName("quickAccountBar");
+    {
+        auto* quickLayout = new QHBoxLayout(m_quickAccountBar);
+        quickLayout->setContentsMargins(0, 0, 6, 0);
+        quickLayout->setSpacing(2);
+    }
+    ui->mainToolBar->insertWidget(ui->actionAccountsButton, m_quickAccountBar);
+
+    m_actionQuickOffline = new QAction(QIcon::fromTheme("noaccount"), tr("Add offline account..."), this);
+    m_actionQuickOffline->setShortcut(QKeySequence(tr("Ctrl+Shift+O")));
+    connect(m_actionQuickOffline, &QAction::triggered, this, &MainWindow::addOfflineAccountQuick);
 
     // Use undocumented property... https://stackoverflow.com/questions/7121718/create-a-scrollbar-in-a-submenu-qt
     ui->accountsMenu->setStyleSheet("QMenu { menu-scrollable: 1; }");
@@ -714,6 +730,9 @@ void MainWindow::repopulateAccountsMenu()
     ui->accountsMenu->addAction(ui->actionNoDefaultAccount);
 
     ui->accountsMenu->addSeparator();
+    if (m_actionQuickOffline) {
+        ui->accountsMenu->addAction(m_actionQuickOffline);
+    }
     ui->accountsMenu->addAction(ui->actionManageSkins);
     ui->accountsMenu->addAction(ui->actionManageAccounts);
 
@@ -750,9 +769,90 @@ void MainWindow::changeActiveAccount()
     defaultAccountChanged();
 }
 
+void MainWindow::rebuildQuickAccountBar()
+{
+    if (!m_quickAccountBar) {
+        return;
+    }
+    auto* layout = m_quickAccountBar->layout();
+    while (auto* item = layout->takeAt(0)) {
+        if (auto* w = item->widget()) {
+            w->deleteLater();
+        }
+        delete item;
+    }
+
+    auto* accounts = APPLICATION->accounts();
+    auto defaultAccount = accounts->defaultAccount();
+
+    // Keep the toolbar tidy: show up to 8 accounts, the rest stay in the dropdown menu
+    const int maxQuickAccounts = 8;
+    const int shown = std::min(accounts->count(), maxQuickAccounts);
+    for (int i = 0; i < shown; i++) {
+        auto account = accounts->at(i);
+        auto* button = new QToolButton(m_quickAccountBar);
+        button->setObjectName("quickAccountButton");
+        button->setAutoRaise(true);
+        button->setCheckable(true);
+        button->setChecked(account == defaultAccount);
+        button->setIconSize(QSize(24, 24));
+
+        auto face = account->getFace();
+        button->setIcon(face.isNull() ? QIcon::fromTheme("noaccount") : QIcon(face));
+
+        QString tip = account->displayName();
+        if (account->accountType() == AccountType::Offline) {
+            tip += " " + tr("(offline)");
+        }
+        if (i < 9) {
+            tip += QString("  [Ctrl+%1]").arg(i + 1);
+        }
+        button->setToolTip(tip);
+
+        connect(button, &QToolButton::clicked, this, [this, account] {
+            auto* list = APPLICATION->accounts();
+            // the list may have changed since the button was made; switch only if the account still exists
+            for (int j = 0; j < list->count(); j++) {
+                if (list->at(j) == account) {
+                    list->setDefaultAccount(account);
+                    break;
+                }
+            }
+            defaultAccountChanged();
+        });
+        layout->addWidget(button);
+    }
+}
+
+void MainWindow::addOfflineAccountQuick()
+{
+    auto* accounts = APPLICATION->accounts();
+    // Same rule as Prism's account settings page: offline accounts need a Microsoft account that owns Minecraft
+    if (!accounts->anyAccountIsValid()) {
+        QMessageBox::warning(this, tr("Error"),
+                             tr("You must add a Microsoft account that owns Minecraft before you can add an offline account."
+                                "<br><br>"
+                                "If you have lost your account you can contact Microsoft for support."));
+        return;
+    }
+
+    ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), this);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    if (const MinecraftAccountPtr account = MinecraftAccount::createOffline(dialog.getUsername())) {
+        account->login()->start();  // The task will complete here.
+        accounts->addAccount(account);
+        accounts->setDefaultAccount(account);
+        defaultAccountChanged();
+    }
+}
+
 void MainWindow::defaultAccountChanged()
 {
     repopulateAccountsMenu();
+    rebuildQuickAccountBar();
 
     MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
 

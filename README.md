@@ -1,3 +1,7 @@
+> **Flawless Launcher** is a fork of Prism Launcher with a black & red space theme and a one-click account switcher.
+> It is **not** Prism Launcher and is not endorsed by or affiliated with the Prism Launcher project (<https://prismlauncher.org>).
+> Prism's API keys were removed; builds use the fork's own `MSA_CLIENT_ID` / `CURSEFORGE_API_KEY` repository secrets.
+
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="/program_info/org.prismlauncher.PrismLauncher.logo-darkmode.svg">

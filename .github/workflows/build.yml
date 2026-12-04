@@ -113,8 +113,12 @@ jobs:
       ##
 
       - name: Configure project
+        env:
+          # Your own keys, stored in the fork's Settings > Secrets and variables > Actions (empty = feature disabled)
+          FLAWLESS_MSA_CLIENT_ID: ${{ secrets.MSA_CLIENT_ID }}
+          FLAWLESS_CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: |
-          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET"
+          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D Launcher_MSA_CLIENT_ID="$FLAWLESS_MSA_CLIENT_ID" -D Launcher_CURSEFORGE_API_KEY="$FLAWLESS_CURSEFORGE_API_KEY"
 
       - name: Run build
         run: |
