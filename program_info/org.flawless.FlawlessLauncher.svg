@@ -1,11 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
   <rect x="8" y="8" width="240" height="240" rx="54" fill="#131317"/>
-  <g stroke="#131317" stroke-width="3" stroke-linejoin="round">
-    <polygon points="44,110 86,72 106,110" fill="#f0283c"/>
-    <polygon points="86,72 170,72 150,110 106,110" fill="#ff5262"/>
-    <polygon points="170,72 212,110 150,110" fill="#c8162a"/>
-    <polygon points="44,110 106,110 128,202" fill="#b01224"/>
-    <polygon points="106,110 150,110 128,202" fill="#e01e33"/>
-    <polygon points="150,110 212,110 128,202" fill="#7d0b17"/>
-  </g>
+  <g transform="translate(128 128) scale(1.18) translate(-136 -128)"><polygon points="76,52 196,52 180,90 114,90 114,112 168,112 154,148 114,148 114,204 76,204" fill="#e8283a"/>
+  <polygon points="196,52 180,90 166,90 182,52" fill="#ff5a68"/></g>
 </svg>
