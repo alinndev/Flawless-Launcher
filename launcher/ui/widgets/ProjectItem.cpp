@@ -95,7 +95,7 @@ void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
     const QColor accent = pal.color(QPalette::Highlight);
     QColor textColor = pal.color(QPalette::Text);
     QColor muted = textColor;
-    muted.setAlphaF(0.6);
+    muted.setAlphaF(0.6f);
 
     // Card background
     const QRectF card = QRectF(opt.rect).adjusted(3, 3, -3, -3);
