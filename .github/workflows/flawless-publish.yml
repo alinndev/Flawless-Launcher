@@ -6,6 +6,12 @@ on:
       run-id:
         description: "Build run to publish"
         required: true
+      artifact:
+        description: "Artifact name"
+        required: true
+      tag:
+        description: "Release tag"
+        required: true
 
 permissions:
   contents: write
@@ -18,7 +24,7 @@ jobs:
       - name: Download Windows build
         uses: actions/download-artifact@v4
         with:
-          name: PrismLauncher-Windows-MSVC-Portable-3fe8e40-Release
+          name: ${{ inputs.artifact }}
           path: FlawlessLauncher
           run-id: ${{ inputs.run-id }}
           github-token: ${{ github.token }}
@@ -30,7 +36,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create flawless-1.0 FlawlessLauncher-Windows-Portable.zip \
+          gh release create "${{ inputs.tag }}" FlawlessLauncher-Windows-Portable.zip \
             --repo "${{ github.repository }}" \
-            --title "Flawless Launcher 1.0" \
+            --title "Flawless Launcher ${{ inputs.tag }}" \
             --notes "Flawless Launcher for Windows (portable). Unzip and run prismlauncher.exe."

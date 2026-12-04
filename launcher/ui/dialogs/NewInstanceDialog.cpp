@@ -124,6 +124,8 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
         m_copyTemplateDirCheckbox->setChecked(false);
         m_copyTemplateDirCheckbox->setEnabled(false);
         m_copyTemplateDirCheckbox->setToolTip(tr("Template directory does not exist."));
+        // Flawless: hide the option entirely when no template is set up
+        m_copyTemplateDirCheckbox->setVisible(false);
     } else {
         m_copyTemplateDirCheckbox->setChecked(true);
         m_copyTemplateDirCheckbox->setEnabled(true);
@@ -286,6 +288,11 @@ void NewInstanceDialog::refreshInstDirBox()
 
     int idx = ui->instDirBox->findData(previouslySelected);
     ui->instDirBox->setCurrentIndex(idx >= 0 ? idx : 0);
+
+    // Flawless: only show "Location" when there is more than one place to choose from
+    const bool multipleDirs = ui->instDirBox->count() > 1;
+    ui->instDirBox->setVisible(multipleDirs);
+    ui->instDirLabel->setVisible(multipleDirs);
 }
 
 void NewInstanceDialog::setSuggestedPack(const QString& name, InstanceTask* task)

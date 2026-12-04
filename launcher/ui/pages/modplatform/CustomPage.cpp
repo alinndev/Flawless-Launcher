@@ -66,6 +66,18 @@ CustomPage::CustomPage(NewInstanceDialog* dialog, QWidget* parent) : QWidget(par
     connect(m_ui->quiltFilter, &QRadioButton::toggled, this, &CustomPage::loaderFilterChanged);
     connect(m_ui->liteLoaderFilter, &QRadioButton::toggled, this, &CustomPage::loaderFilterChanged);
     connect(m_ui->loaderRefreshBtn, &QPushButton::clicked, this, &CustomPage::loaderRefresh);
+
+    // Flawless: simpler page. Releases and snapshots only, no manual refresh buttons,
+    // and the rarely used legacy loader is hidden.
+    m_ui->betaFilter->setVisible(false);
+    m_ui->alphaFilter->setVisible(false);
+    m_ui->experimentsFilter->setVisible(false);
+    m_ui->refreshBtn->setVisible(false);
+    m_ui->loaderRefreshBtn->setVisible(false);
+    m_ui->liteLoaderFilter->setVisible(false);
+    m_ui->label->setText(tr("Show"));
+    m_ui->loaderLabel->setText(tr("Mod loader"));
+    m_ui->noneFilter->setText(tr("Vanilla"));
 }
 
 void CustomPage::openedImpl()
