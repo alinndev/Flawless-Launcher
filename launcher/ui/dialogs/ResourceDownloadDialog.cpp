@@ -161,6 +161,7 @@ void ResourceDownloadDialog::connectButtons()
 
     auto* helpButton = m_buttons.button(QDialogButtonBox::Help);
     connect(helpButton, &QPushButton::clicked, m_container, &PageContainer::help);
+    helpButton->setVisible(false);  // Flawless: no help pages
 }
 
 void ResourceDownloadDialog::confirm()

@@ -82,6 +82,7 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         btnHelp->setText(tr("Help"));
         horizontalLayout->addWidget(btnHelp);
         connect(btnHelp, &QPushButton::clicked, m_container, &PageContainer::help);
+        btnHelp->setVisible(false);  // Flawless: no help pages
 
         auto spacer = new QSpacerItem(40, 20, QSizePolicy::Expanding, QSizePolicy::Minimum);
         horizontalLayout->addSpacerItem(spacer);

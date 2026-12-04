@@ -178,6 +178,7 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
     helpButton->setAutoDefault(false);
     helpButton->setText(tr("Help"));
     connect(helpButton, &QPushButton::clicked, m_container, &PageContainer::help);
+    helpButton->setVisible(false);  // Flawless: no help pages
 
     if (!url.isEmpty()) {
         QUrl actualUrl(url);

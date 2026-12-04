@@ -131,5 +131,6 @@ QTreeView#accountList::item:selected { background: #2a1a1f; color: #ffffff; }
 QTreeView#accountList::item:hover:!selected { background: #1a1619; }
 QToolBar[orientation="2"] QToolButton { text-align: left; padding: 7px 12px; }
 QToolBar QToolButton:disabled { color: #4a3f44; }
+QWidget#nameLabel QTextEdit { padding: 0px; border: none; background: transparent; }
 )");
 }

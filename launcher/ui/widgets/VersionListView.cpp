@@ -131,39 +131,29 @@ QString VersionListView::currentEmptyString() const
 void VersionListView::paintInfoLabel(QPaintEvent* event) const
 {
     QString emptyString = currentEmptyString();
-
-    // calculate the rect for the overlay
-    QPainter painter(viewport());
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    QFont font("sans", 20);
-    font.setBold(true);
-
-    QRect bounds = viewport()->geometry();
-    bounds.moveTop(0);
-    auto innerBounds = bounds;
-    innerBounds.adjust(10, 10, -10, -10);
-
-    QColor background = QApplication::palette().color(QPalette::WindowText);
-    QColor foreground = QApplication::palette().color(QPalette::Base);
-    foreground.setAlpha(190);
-    painter.setFont(font);
-    auto fontMetrics = painter.fontMetrics();
-    auto textRect = fontMetrics.boundingRect(innerBounds, Qt::AlignHCenter | Qt::TextWordWrap, emptyString);
-    textRect.moveCenter(bounds.center());
-
-    auto wrapRect = textRect;
-    wrapRect.adjust(-10, -10, 10, 10);
-
-    // check if we are allowed to draw in our area
-    if (!event->rect().intersects(wrapRect)) {
+    if (emptyString.isEmpty()) {
         return;
     }
 
-    painter.setBrush(QBrush(background));
-    painter.setPen(foreground);
-    painter.drawRoundedRect(wrapRect, 5.0, 5.0);
+    // Flawless: quiet, muted text instead of a big light box
+    QPainter painter(viewport());
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    QFont font = this->font();
+    font.setPointSizeF(font.pointSizeF() + 1);
 
-    painter.setPen(foreground);
+    QRect bounds = viewport()->geometry();
+    bounds.moveTop(0);
+    auto innerBounds = bounds.adjusted(16, 16, -16, -16);
+
     painter.setFont(font);
+    auto textRect = painter.fontMetrics().boundingRect(innerBounds, Qt::AlignHCenter | Qt::TextWordWrap, emptyString);
+    textRect.moveCenter(bounds.center());
+    if (!event->rect().intersects(textRect)) {
+        return;
+    }
+
+    QColor foreground = palette().color(QPalette::Text);
+    foreground.setAlphaF(0.45f);
+    painter.setPen(foreground);
     painter.drawText(textRect, Qt::AlignHCenter | Qt::TextWordWrap, emptyString);
 }
