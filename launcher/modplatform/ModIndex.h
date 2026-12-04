@@ -22,6 +22,7 @@
 #include <QList>
 #include <QMetaType>
 #include <QString>
+#include <QStringList>
 #include <QVariant>
 #include <array>
 #include <cstdint>
@@ -307,6 +308,12 @@ struct IndexedPack {
     QString logoUrl;
     QString websiteUrl;
     SideType side = SideType::NoSide;
+
+    // Listing stats shown in the search cards (Flawless); -1 / empty when the platform does not provide them
+    qint64 downloads = -1;
+    qint64 follows = -1;
+    QStringList categories;
+    QString dateModified;
 
     bool versionsLoaded = false;
     QList<IndexedVersion> versions;

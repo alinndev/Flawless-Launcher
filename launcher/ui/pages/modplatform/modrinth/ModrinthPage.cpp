@@ -96,6 +96,8 @@ ModrinthPage::ModrinthPage(NewInstanceDialog* dialog, QWidget* parent)
     connect(m_ui->versionSelectionBox, &QComboBox::currentIndexChanged, this, &ModrinthPage::onVersionSelectionChanged);
 
     m_ui->packView->setItemDelegate(new ProjectItemDelegate(this));
+    m_ui->packView->setIconSize(QSize(64, 64));
+    m_ui->packView->setSpacing(2);
     m_ui->packDescription->setMetaEntry(metaEntryBase());
 }
 

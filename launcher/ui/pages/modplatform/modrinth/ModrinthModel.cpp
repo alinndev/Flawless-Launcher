@@ -123,12 +123,22 @@ auto ModpackListModel::data(const QModelIndex& index, int role) const -> QVarian
             return v;
         }
         case Qt::SizeHintRole:
-            return QSize(0, 58);
+            return QSize(0, 108);
         // Custom data
         case UserDataTypes::TITLE:
             return pack->name;
         case UserDataTypes::DESCRIPTION:
             return pack->description;
+        case UserDataTypes::AUTHOR:
+            return pack->authors.isEmpty() ? QString() : pack->authors.first().name;
+        case UserDataTypes::DOWNLOADS:
+            return pack->downloads;
+        case UserDataTypes::FOLLOWS:
+            return pack->follows;
+        case UserDataTypes::CATEGORIES:
+            return pack->categories;
+        case UserDataTypes::UPDATED:
+            return pack->dateModified;
         case UserDataTypes::INSTALLED:
             return false;
         default:

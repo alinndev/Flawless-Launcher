@@ -2,149 +2,254 @@
 
 #include <QApplication>
 
+#include <QDateTime>
 #include <QDebug>
 #include <QIcon>
 #include <QPainter>
+#include <QPainterPath>
+#include <algorithm>
 #include "Common.h"
 
 ProjectItemDelegate::ProjectItemDelegate(QWidget* parent) : QStyledItemDelegate(parent) {}
 
+namespace {
+// 2140000 -> "2.14M", 12300 -> "12.3K"
+QString compactNumber(qint64 n)
+{
+    if (n >= 1000000) {
+        return QString::number(n / 1000000.0, 'f', n >= 10000000 ? 1 : 2) + "M";
+    }
+    if (n >= 1000) {
+        return QString::number(n / 1000.0, 'f', n >= 100000 ? 0 : 1) + "K";
+    }
+    return QString::number(n);
+}
+
+QString relativeDate(const QString& iso)
+{
+    auto date = QDateTime::fromString(iso, Qt::ISODateWithMs);
+    if (!date.isValid()) {
+        date = QDateTime::fromString(iso, Qt::ISODate);
+    }
+    if (!date.isValid()) {
+        return {};
+    }
+    const auto days = date.daysTo(QDateTime::currentDateTimeUtc());
+    if (days < 1) {
+        return QObject::tr("Updated today");
+    }
+    if (days < 30) {
+        return QObject::tr("Updated %n day(s) ago", "", static_cast<int>(days));
+    }
+    if (days < 365) {
+        return QObject::tr("Updated %n month(s) ago", "", static_cast<int>(days / 30));
+    }
+    return QObject::tr("Updated %n year(s) ago", "", static_cast<int>(days / 365));
+}
+
+// Wraps text into at most maxLines lines, eliding the last one.
+QStringList wrapLines(const QString& text, const QFontMetrics& fm, int width, int maxLines)
+{
+    QStringList lines;
+    const auto words = text.split(' ', Qt::SkipEmptyParts);
+    QString line;
+    for (int i = 0; i < words.size(); i++) {
+        const QString candidate = line.isEmpty() ? words[i] : line + ' ' + words[i];
+        if (fm.horizontalAdvance(candidate) <= width || line.isEmpty()) {
+            line = candidate;
+            continue;
+        }
+        if (lines.size() == maxLines - 1) {
+            QStringList rest = words.mid(i);
+            line += ' ' + rest.join(' ');
+            break;
+        }
+        lines.append(line);
+        line = words[i];
+    }
+    if (!line.isEmpty()) {
+        lines.append(fm.elidedText(line, Qt::ElideRight, width));
+    }
+    return lines;
+}
+}  // namespace
+
+// Modrinth-app style card: rounded panel, large rounded icon, title + "by author",
+// description, category pills, and stats (downloads, followers, last update) on the right.
 void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
     painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setRenderHint(QPainter::SmoothPixmapTransform, true);
 
     QStyleOptionViewItem opt(option);
     initStyleOption(&opt, index);
 
-    auto isInstalled = index.data(UserDataTypes::INSTALLED).toBool();
-    auto isChecked = opt.checkState == Qt::Checked;
-    auto isSelected = option.state & QStyle::State_Selected;
-
+    const bool isInstalled = index.data(UserDataTypes::INSTALLED).toBool();
+    const bool isChecked = opt.checkState == Qt::Checked;
+    const bool isSelected = option.state & QStyle::State_Selected;
+    const bool isHovered = option.state & QStyle::State_MouseOver;
     const QStyle* style = opt.widget == nullptr ? QApplication::style() : opt.widget->style();
+    const QPalette& pal = opt.palette;
 
-    auto rect = opt.rect;
+    const QColor accent = pal.color(QPalette::Highlight);
+    QColor textColor = pal.color(QPalette::Text);
+    QColor muted = textColor;
+    muted.setAlphaF(0.6);
 
-    bool windows = style->objectName().startsWith("windows");
-
-    if (!windows)
-        style->drawPrimitive(QStyle::PE_PanelItemViewItem, &opt, painter, opt.widget);
-
-    if (isSelected) {
-        if (windows)
-            painter->fillRect(rect, opt.palette.highlight());
-
-        painter->setPen(opt.palette.highlightedText().color());
+    // Card background
+    const QRectF card = QRectF(opt.rect).adjusted(3, 3, -3, -3);
+    QColor cardColor = pal.color(QPalette::Base);
+    if (isHovered || isSelected) {
+        cardColor = pal.color(QPalette::AlternateBase).lighter(125);
     }
+    painter->setPen(isSelected || isChecked ? QPen(accent, 2) : QPen(pal.color(QPalette::Mid), 1));
+    painter->setBrush(cardColor);
+    painter->drawRoundedRect(card, 12, 12);
+
+    QRect rect = card.toRect().adjusted(12, 10, -12, -10);
+    const bool compact = rect.height() < 70;  // other launchers' pages still use small rows
 
     if (opt.features & QStyleOptionViewItem::HasCheckIndicator) {
         QStyleOptionViewItem checkboxOpt = makeCheckboxStyleOption(opt, style);
         style->drawPrimitive(QStyle::PE_IndicatorItemViewItemCheck, &checkboxOpt, painter, opt.widget);
-
-        rect.setX(checkboxOpt.rect.right());
+        rect.setLeft(checkboxOpt.rect.right() + 8);
     }
 
     if (!isSelected && !isChecked && isInstalled) {
-        painter->setOpacity(0.4);  // Fade out the entire item
-    }
-    // The default icon size will be a square (and height is usually the lower value).
-    auto icon_width = rect.height();
-    int icon_x_margin = (rect.height() - icon_width) / 2;
-
-    if (!opt.icon.isNull()) {  // Icon painting
-        auto icon_height = 0;
-        {
-            auto icon_size = opt.decorationSize;
-            icon_width = icon_size.width();
-            icon_height = icon_size.height();
-
-            icon_x_margin = (rect.height() - icon_height) / 2;  // use same margins for consistency
-        }
-
-        // Centralize icon with a margin to separate from the other elements
-        int x = rect.x() + icon_x_margin;
-        int y = rect.y() + icon_x_margin;
-
-        if (opt.features & QStyleOptionViewItem::HasCheckIndicator) {
-            rect.translate(icon_x_margin / 2, 0);
-        }
-
-        // Prevent 'scaling null pixmap' warnings
-        if (icon_width > 0 && icon_height > 0) {
-            opt.icon.paint(painter, x, y, icon_width, icon_height);
-        }
+        painter->setOpacity(0.55);
     }
 
-    // Change the rect so that funther painting is easier
-    auto remaining_width = rect.width() - icon_width - 2 * icon_x_margin;
-    rect.setRect(rect.x() + icon_width + 2 * icon_x_margin, rect.y(), remaining_width, rect.height());
-
-    int title_height = 0;
-
-    {  // Title painting
-        auto title = index.data(UserDataTypes::TITLE).toString();
-
+    // Icon, rounded like Modrinth
+    const int iconSize = std::min(rect.height(), compact ? 42 : 72);
+    const QRect iconRect(rect.x(), rect.y() + (rect.height() - iconSize) / 2, iconSize, iconSize);
+    if (!opt.icon.isNull() && iconSize > 0) {
         painter->save();
-
-        auto font = opt.font;
-        if (isChecked) {
-            font.setBold(true);
-        }
-        if (isInstalled) {
-            title = tr("%1 [installed]").arg(title);
-        }
-
-        font.setPointSize(font.pointSize() + 2);
-        painter->setFont(font);
-
-        title_height = QFontMetrics(font).height();
-
-        // On the top, aligned to the left after the icon
-        painter->drawText(rect.x(), rect.y() + title_height, title);
-
+        QPainterPath clip;
+        clip.addRoundedRect(QRectF(iconRect), iconSize * 0.2, iconSize * 0.2);
+        painter->setClipPath(clip);
+        painter->fillRect(iconRect, pal.color(QPalette::AlternateBase));
+        opt.icon.paint(painter, iconRect);
         painter->restore();
     }
+    rect.setLeft(iconRect.right() + 14);
 
-    {  // Description painting
-        auto description = index.data(UserDataTypes::DESCRIPTION).toString().simplified();
+    // Stats column on the right
+    const qint64 downloads = index.data(UserDataTypes::DOWNLOADS).toLongLong();
+    const qint64 follows = index.data(UserDataTypes::FOLLOWS).toLongLong();
+    const QString updated = relativeDate(index.data(UserDataTypes::UPDATED).toString());
+    QStringList stats;
+    if (index.data(UserDataTypes::DOWNLOADS).isValid() && downloads >= 0) {
+        stats << tr("%1 downloads").arg(compactNumber(downloads));
+    }
+    if (index.data(UserDataTypes::FOLLOWS).isValid() && follows >= 0) {
+        stats << tr("%1 followers").arg(compactNumber(follows));
+    }
+    if (!updated.isEmpty() && !compact) {
+        stats << updated;
+    }
 
-        QTextLayout text_layout(description, opt.font);
+    QFont statFont = opt.font;
+    const QFontMetrics statFm(statFont);
+    int statsWidth = 0;
+    for (const auto& st : stats) {
+        statsWidth = std::max(statsWidth, statFm.horizontalAdvance(st));
+    }
+    if (statsWidth > 0) {
+        statsWidth = std::min(statsWidth, rect.width() / 3);
+        const QRect statsRect(rect.right() - statsWidth, rect.y(), statsWidth, rect.height());
+        painter->setFont(statFont);
+        int y = statsRect.y() + (compact ? 0 : 2);
+        for (int i = 0; i < stats.size(); i++) {
+            // downloads in full text color, the rest muted (like Modrinth)
+            painter->setPen(i == 0 ? textColor : muted);
+            painter->drawText(QRect(statsRect.x(), y, statsWidth, statFm.height()), Qt::AlignRight | Qt::AlignVCenter,
+                              statFm.elidedText(stats[i], Qt::ElideLeft, statsWidth));
+            y += statFm.height() + 3;
+        }
+        rect.setRight(statsRect.left() - 16);
+    }
 
-        qreal height = 0;
-        auto cut_text = viewItemTextLayout(text_layout, remaining_width, height);
+    // Title + author
+    QFont titleFont = opt.font;
+    titleFont.setBold(true);
+    titleFont.setPointSizeF(opt.font.pointSizeF() + (compact ? 1 : 2.5));
+    const QFontMetrics titleFm(titleFont);
+    QString title = index.data(UserDataTypes::TITLE).toString();
+    const QString author = index.data(UserDataTypes::AUTHOR).toString();
 
-        // Get first line unconditionally
-        description = cut_text.first().second;
-        auto num_lines = 1;
+    int y = rect.y();
+    painter->setFont(titleFont);
+    painter->setPen(textColor);
+    const QString elTitle = titleFm.elidedText(title, Qt::ElideRight, rect.width());
+    painter->drawText(QRect(rect.x(), y, rect.width(), titleFm.height()), Qt::AlignLeft | Qt::AlignVCenter, elTitle);
+    int x = rect.x() + titleFm.horizontalAdvance(elTitle) + 8;
 
-        // Get second line, elided if needed
-        if (cut_text.size() > 1) {
-            // 2.5x so because there should be some margin left from the 2x so things don't get too squishy.
-            if (rect.height() - title_height <= 2.5 * opt.fontMetrics.height()) {
-                // If there's not enough space, show only a single line, elided.
-                description = opt.fontMetrics.elidedText(description, opt.textElideMode, cut_text.at(0).first);
-            } else {
-                if (cut_text.size() > 2) {
-                    description += opt.fontMetrics.elidedText(cut_text.at(1).second, opt.textElideMode, cut_text.at(1).first);
-                } else {
-                    description += cut_text.at(1).second;
-                }
-                num_lines += 1;
+    if (!author.isEmpty() && x < rect.right()) {
+        painter->setFont(opt.font);
+        painter->setPen(muted);
+        const auto by = opt.fontMetrics.elidedText(tr("by %1").arg(author), Qt::ElideRight, rect.right() - x);
+        painter->drawText(QRect(x, y, rect.right() - x, titleFm.height()), Qt::AlignLeft | Qt::AlignVCenter, by);
+        x += opt.fontMetrics.horizontalAdvance(by) + 8;
+    }
+
+    if (isInstalled) {
+        // "Installed" badge in accent color
+        QFont badgeFont = opt.font;
+        badgeFont.setPointSizeF(opt.font.pointSizeF() - 1);
+        badgeFont.setBold(true);
+        const QFontMetrics badgeFm(badgeFont);
+        const QString label = tr("Installed");
+        const QRect badge(x, y + (titleFm.height() - badgeFm.height() - 4) / 2, badgeFm.horizontalAdvance(label) + 14,
+                          badgeFm.height() + 4);
+        if (badge.right() < rect.right()) {
+            painter->setOpacity(1.0);
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(accent);
+            painter->drawRoundedRect(badge, badge.height() / 2.0, badge.height() / 2.0);
+            painter->setFont(badgeFont);
+            painter->setPen(pal.color(QPalette::HighlightedText));
+            painter->drawText(badge, Qt::AlignCenter, label);
+            if (!isSelected && !isChecked) {
+                painter->setOpacity(0.55);
             }
         }
+    }
+    y += titleFm.height() + 3;
 
-        int description_x = rect.x();
+    // Description (2 lines, 1 when compact)
+    painter->setFont(opt.font);
+    painter->setPen(muted);
+    const auto description = index.data(UserDataTypes::DESCRIPTION).toString().simplified();
+    const auto lines = wrapLines(description, opt.fontMetrics, rect.width(), compact ? 1 : 2);
+    for (const auto& line : lines) {
+        painter->drawText(QRect(rect.x(), y, rect.width(), opt.fontMetrics.height()), Qt::AlignLeft | Qt::AlignVCenter, line);
+        y += opt.fontMetrics.height();
+    }
 
-        // Have the y-value be set based on the number of lines in the description, to centralize the
-        // description text with the space between the base and the title.
-        int description_y = rect.y() + title_height + (rect.height() - title_height) / 2;
-        if (num_lines == 1)
-            description_y -= opt.fontMetrics.height() / 2;
-        else
-            description_y -= opt.fontMetrics.height();
-
-        // On the bottom, aligned to the left after the icon, and featuring at most two lines of text (with some margin space to spare)
-        painter->drawText(description_x, description_y, remaining_width, num_lines * opt.fontMetrics.height(), Qt::TextWordWrap,
-                          description);
+    // Category pills
+    const auto categories = index.data(UserDataTypes::CATEGORIES).toStringList();
+    if (!compact && !categories.isEmpty()) {
+        QFont pillFont = opt.font;
+        pillFont.setPointSizeF(opt.font.pointSizeF() - 1);
+        const QFontMetrics pillFm(pillFont);
+        painter->setFont(pillFont);
+        int px = rect.x();
+        const int py = std::min(y + 5, rect.bottom() - pillFm.height() - 3);
+        QColor pillColor = pal.color(QPalette::Mid);
+        for (const auto& cat : categories) {
+            const int w = pillFm.horizontalAdvance(cat) + 16;
+            if (px + w > rect.right()) {
+                break;
+            }
+            const QRect pill(px, py, w, pillFm.height() + 4);
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(pillColor);
+            painter->drawRoundedRect(pill, pill.height() / 2.0, pill.height() / 2.0);
+            painter->setPen(muted);
+            painter->drawText(pill, Qt::AlignCenter, cat);
+            px += w + 6;
+        }
     }
 
     painter->restore();

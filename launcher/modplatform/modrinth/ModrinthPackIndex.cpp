@@ -150,6 +150,22 @@ Result<> loadIndexedPack(ModPlatform::IndexedPack& pack, const QJsonObject& obj)
         pack.authors = { modAuthor };
     }
 
+    // Stats for the search cards. Search hits use "follows"/"date_modified", full projects use "followers"/"updated".
+    pack.downloads = obj["downloads"].toInteger(-1);
+    pack.follows = obj.contains("follows") ? obj["follows"].toInteger(-1) : obj["followers"].toInteger(-1);
+    pack.dateModified = obj.contains("date_modified") ? obj["date_modified"].toString() : obj["updated"].toString();
+    {
+        const auto cats = obj.contains("display_categories") ? obj["display_categories"].toArray() : obj["categories"].toArray();
+        pack.categories.clear();
+        for (const auto& c : cats) {
+            auto name = c.toString();
+            if (!name.isEmpty() && pack.categories.size() < 4) {
+                name[0] = name[0].toUpper();
+                pack.categories.append(name);
+            }
+        }
+    }
+
     auto client = shouldDownloadOnSide(obj["client_side"].toString());
     auto server = shouldDownloadOnSide(obj["server_side"].toString());
 

@@ -1845,9 +1845,7 @@ void Application::updateCapabilities()
     if (!getMSAClientID().isEmpty()) {
         m_capabilities |= SupportsMSA;
     }
-    if (!getFlameAPIKey().isEmpty()) {
-        m_capabilities |= SupportsFlame;
-    }
+    // Flawless: CurseForge integration is removed, only Modrinth is used for mods, packs and modpacks
 
 #ifdef Q_OS_LINUX
 #ifdef ENABLE_GAMEMODE

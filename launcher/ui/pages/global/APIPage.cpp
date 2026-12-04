@@ -149,6 +149,10 @@ void APIPage::loadSettings()
     ui->legacyFMLLibsURL->setText(fmlLibsURL);
     QString flameKey = s->get("FlameKeyOverride").toString();
     ui->flameKey->setText(flameKey);
+    // Flawless: CurseForge is not used, hide its key field
+    ui->flameKeyLabel->hide();
+    ui->flameKey->hide();
+    ui->label_10->hide();
     QString modrinthToken = s->get("ModrinthToken").toString();
     ui->modrinthToken->setText(modrinthToken);
     QString customUserAgent = s->get("UserAgentOverride").toString();

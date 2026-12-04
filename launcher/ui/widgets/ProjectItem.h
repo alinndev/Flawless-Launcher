@@ -6,7 +6,12 @@
 enum UserDataTypes {
     TITLE = 257,        // QString
     DESCRIPTION = 258,  // QString
-    INSTALLED = 259     // bool
+    INSTALLED = 259,    // bool
+    AUTHOR = 260,       // QString
+    DOWNLOADS = 261,    // qint64 (-1 = unknown)
+    FOLLOWS = 262,      // qint64 (-1 = unknown)
+    CATEGORIES = 263,   // QStringList
+    UPDATED = 264       // QString, ISO date
 };
 
 /** This is an item delegate composed of:

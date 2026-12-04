@@ -114,6 +114,8 @@ ResourcePage::ResourcePage(ResourceDownloadDialog* parent,
 
     auto* delegate = new ProjectItemDelegate(this);
     m_ui->packView->setItemDelegate(delegate);
+    m_ui->packView->setIconSize(QSize(64, 64));
+    m_ui->packView->setSpacing(2);
     m_ui->packView->installEventFilter(this);
     m_ui->packView->viewport()->installEventFilter(this);
 

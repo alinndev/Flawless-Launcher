@@ -104,7 +104,7 @@ auto ResourceModel::data(const QModelIndex& index, int role) const -> QVariant
             return {};
         }
         case Qt::SizeHintRole:
-            return QSize(0, 58);
+            return QSize(0, 108);
         case Qt::UserRole: {
             QVariant v;
             v.setValue(pack);
@@ -115,6 +115,16 @@ auto ResourceModel::data(const QModelIndex& index, int role) const -> QVariant
             return pack->name;
         case UserDataTypes::DESCRIPTION:
             return pack->description;
+        case UserDataTypes::AUTHOR:
+            return pack->authors.isEmpty() ? QString() : pack->authors.first().name;
+        case UserDataTypes::DOWNLOADS:
+            return pack->downloads;
+        case UserDataTypes::FOLLOWS:
+            return pack->follows;
+        case UserDataTypes::CATEGORIES:
+            return pack->categories;
+        case UserDataTypes::UPDATED:
+            return pack->dateModified;
         case Qt::CheckStateRole:
             return pack->isAnyVersionSelected() ? Qt::Checked : Qt::Unchecked;
         case UserDataTypes::INSTALLED:
