@@ -241,6 +241,16 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
         ui->actionCheckUpdate->setVisible(APPLICATION->updaterEnabled());
 
+        // Flawless: tidy menus
+        ui->actionMoreNews->setVisible(!BuildConfig.NEWS_RSS_URL.isEmpty());
+        ui->actionExportInstanceFlamePack->setVisible(false);  // CurseForge is not supported
+        ui->actionViewTemplateFolder->setVisible(false);
+        ui->actionViewIconsFolder->setVisible(false);
+        ui->actionViewCentralModsFolder->setVisible(false);
+        ui->actionViewWidgetThemeFolder->setVisible(false);
+        ui->actionViewIconThemeFolder->setVisible(false);
+        ui->actionViewCatPackFolder->setVisible(false);
+
 #ifndef Q_OS_MACOS
         ui->actionAddToPATH->setVisible(false);
 #endif
