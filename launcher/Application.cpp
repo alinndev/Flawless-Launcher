@@ -718,7 +718,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("JsonEditor", QString());
 
         // Language
-        m_settings->registerSetting("Language", QString());
+        m_settings->registerSetting("Language", QString("en_US"));  // Flawless: always English
         m_settings->registerSetting("UseSystemLocale", false);
 
         // Console
@@ -916,7 +916,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         {
             m_globalSettingsProvider = std::make_unique<GenericPageProvider>("");
             m_globalSettingsProvider->addPage<LauncherPage>();
-            m_globalSettingsProvider->addPage<LanguagePage>();
+            // Flawless: English only, no Language page
             m_globalSettingsProvider->addPage<AppearancePage>();
             m_globalSettingsProvider->addPage<MinecraftPage>();
             m_globalSettingsProvider->addPage<JavaPage>();
@@ -1253,6 +1253,13 @@ bool Application::createSetupWizard()
                    !settings()->get("AutomaticJavaSwitch").toBool() && !settings()->get("UserAskedAboutAutomaticJavaDownload").toBool();
     bool languageRequired = settings()->get("Language").toString().isEmpty();
     bool pasteInterventionRequired = settings()->get("PastebinURL") != "";
+    // Flawless: pick the Flawless theme and white icons silently, no theme page in the setup wizard
+    if (!m_themeManager->isValidApplicationTheme(settings()->get("ApplicationTheme").toString())) {
+        settings()->set("ApplicationTheme", QStringLiteral("flawless"));
+    }
+    if (!m_themeManager->isValidIconTheme(settings()->get("IconTheme").toString())) {
+        settings()->set("IconTheme", QStringLiteral("flat_white"));
+    }
     bool validWidgets = m_themeManager->isValidApplicationTheme(settings()->get("ApplicationTheme").toString());
     bool validIcons = m_themeManager->isValidIconTheme(settings()->get("IconTheme").toString());
     bool login = !m_accounts->anyAccountIsValid() && (capabilities().testAnyFlags(Application::SupportsMSA));
