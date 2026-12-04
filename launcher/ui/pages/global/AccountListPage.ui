@@ -27,7 +27,7 @@
     <item>
      <widget class="VersionListView" name="listView">
       <property name="alternatingRowColors">
-       <bool>true</bool>
+       <bool>false</bool>
       </property>
       <property name="rootIsDecorated">
        <bool>false</bool>
@@ -54,14 +54,12 @@
    </attribute>
    <addaction name="actionAddMicrosoft"/>
    <addaction name="actionAddOffline"/>
-   <addaction name="actionRefresh"/>
-   <addaction name="actionRemove"/>
-   <addaction name="actionSetDefault"/>
-   <addaction name="actionNoDefault"/>
-   <addaction name="actionMoveUp"/>
-   <addaction name="actionMoveDown"/>
    <addaction name="separator"/>
+   <addaction name="actionSetDefault"/>
+   <addaction name="actionRefresh"/>
    <addaction name="actionManageSkins"/>
+   <addaction name="separator"/>
+   <addaction name="actionRemove"/>
   </widget>
   <action name="actionSetDefault">
    <property name="text">

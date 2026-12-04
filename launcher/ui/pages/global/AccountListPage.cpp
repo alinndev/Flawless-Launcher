@@ -66,6 +66,9 @@ AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new 
     ui->listView->header()->setSectionResizeMode(AccountList::VListColumns::TypeColumn, QHeaderView::ResizeToContents);
     ui->listView->header()->setSectionResizeMode(AccountList::VListColumns::StatusColumn, QHeaderView::ResizeToContents);
     ui->listView->setSelectionMode(QAbstractItemView::SingleSelection);
+    // Flawless: bigger avatars and roomier rows
+    ui->listView->setIconSize(QSize(32, 32));
+    ui->listView->setObjectName("accountList");
 
     // Expand the account column
 

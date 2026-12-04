@@ -946,8 +946,9 @@ void MainWindow::updateCatState()
         catVisible = false;
     }
 
-    ui->actionCAT->setVisible(catEnabled);
-    m_catSeparator->setVisible(catEnabled);
+    // Flawless: no cat toggle in the toolbar, the background is controlled from Settings > Appearance
+    ui->actionCAT->setVisible(false);
+    m_catSeparator->setVisible(false);
     ui->actionCAT->setChecked(catVisible);
     setCatBackground(catVisible);
 }

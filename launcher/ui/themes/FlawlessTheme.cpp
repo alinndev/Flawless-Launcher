@@ -125,5 +125,11 @@ QStatusBar { background: #0a0a0d; color: #a0919a; }
 QStatusBar::item { border: none; }
 QGroupBox { border: 1px solid #2a1a1f; border-radius: 10px; margin-top: 14px; padding-top: 6px; }
 QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; color: #a0919a; }
+QTreeView#accountList { border: none; border-radius: 12px; background: #121115; }
+QTreeView#accountList::item { padding: 8px 4px; border-radius: 0; }
+QTreeView#accountList::item:selected { background: #2a1a1f; color: #ffffff; }
+QTreeView#accountList::item:hover:!selected { background: #1a1619; }
+QToolBar[orientation="2"] QToolButton { text-align: left; padding: 7px 12px; }
+QToolBar QToolButton:disabled { color: #4a3f44; }
 )");
 }
